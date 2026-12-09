@@ -37,6 +37,7 @@ make test-sqlite   # the portable half only, no coverage gate
 make lint          # ruff check + ty check
 make format        # ruff format
 make docs-build    # mkdocs build --strict
+RELEASE_BRANCH=release/X.Y.Z make release-check-branch  # refuse a branch whose bump is missing
 ```
 
 `make test` needs a running Postgres. That is deliberate -- see Tests.
@@ -203,3 +204,8 @@ source has been bumped past the most recent `vX.Y.Z` tag.
 idempotent and that is the designed recovery. Do **not** hand-push the tag:
 `prepare` gates on the tag, so a manual one makes it report `released=false` and
 skips both the finalize step and the docs deploy.
+
+A PR from `release/X.Y.Z` (a suffix, `release/X.Y.Z-anything`, is allowed) runs
+`make release-check-branch` in CI (the `release branch version` job): it fails until
+`django_data_shape/version.py` reads X.Y.Z, CHANGELOG.md has a `## [X.Y.Z]` section and
+`vX.Y.Z` is not yet tagged, since a merge without the bump releases nothing.
