@@ -9,18 +9,15 @@
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![License](https://img.shields.io/pypi/l/django-data-shape.svg)](LICENSE)
 
-A realistically shaped test database from Django models.
+Fill a Postgres test database with millions of realistic rows from your Django models.
 
-Declare the shape of your data -- cardinality, value skew, foreign-key fan-out as
-a distribution with a long tail, and where related rows physically sit -- then
-load it by `COPY` and `ANALYZE` it, so the query planner makes the same choices
-it will make in production.
+A plan over ten rows is a lie. So is one over a million evenly spread rows: uniform fan-out makes
+the planner always right, and generating children parent by parent clusters them perfectly, which
+flatters every index scan.
 
-It exists because a plan over ten rows is a lie, and because the loop it replaces
-is not merely smaller: uniform fan-out makes the planner always right, and
-generating children parent-by-parent clusters them perfectly, which flatters
-every index scan. A test database can be wrong in the flattering direction, and
-usually is.
+You declare the shape instead: how many rows, how skewed a column is, how children spread over
+their parents with a long tail, and where related rows physically sit. The rows are loaded by
+`COPY` and `ANALYZE`d, so the query planner has production-like statistics to work from.
 
 ## Install
 
