@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- The README opens with what the package does, then why a small or an even test database misleads.
+
 ## [0.27.0] — 2026-11-13
 
 ### Changed
