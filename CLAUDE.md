@@ -59,12 +59,14 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
 - **A distribution is declared over a fixed row count, never as a multiplier.** Rows times fan-out
   would make the size of a table something nobody declared. A `Projection` is the exception: its
   size is what it copies, and `max_rows` bounds it.
-- **This package assigns the primary keys, each a function of the row's index.** So a child knows
-  its parent's key without a lookup, and a tree has no cycle because a parent's index is lower.
-  It also means the sequence has to be reset after a load, or the first `create()` in a test
-  collides.
-- **Generation runs no query.** A `Derived`, a distribution or a key function that reaches the
-  database is refused, because a query per row is the cost `COPY` avoids.
+- **This package assigns the primary keys, each a function of the row's index.** So two
+  builds agree, and a tree computes its parent's key and has no cycle, because a parent's index is
+  lower. The sequence has to be reset after a load, or the first `create()` in a test collides.
+- **A fan-out reads its parents' keys**, once and before any row, because the parents may be rows
+  this package did not build. Do not compute them instead.
+- **Generating a row runs no query**, because a query per row is the cost `COPY` avoids. While rows
+  are generated, code that queries the connection being built is refused. The sizes of a `FanOut`
+  and the weights of a `Paired` are drawn earlier and are not watched.
 - **Refuse, never approximate.** A declaration that cannot be satisfied raises `InvalidShape`, when
   it is declared if the declaration alone shows it, and the message names the field or constraint
   and the arithmetic.
@@ -76,8 +78,10 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
 
 ## Traps
 
-- A template is found by a digest of its shape, and each declaration says what it is through
+- A template is found by a digest of its shape, and a declaration says what it is through
   `canonical()`. A new parameter left out of it makes two different shapes share one template.
+  `Derived` and `KeyFunction` have none on purpose: they hold a callable, so the digest refuses
+  them.
 - A `Distribution` keeps no state between calls: a value depends only on the row and its draw.
 
 ## Tests

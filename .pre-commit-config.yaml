@@ -34,8 +34,9 @@ repos:
         language: system
         stages: [pre-commit]
 
-      # Only the package root re-exports, and a consumer imports from there. Ruff's
-      # PLC0415 refuses an indented import, so column zero is enough.
+      # At column zero, because the docstrings show a consumer's import, indented.
+      # Ruff's PLC0415 refuses a real import in a function. One indented in a
+      # module-level ``try`` or ``if`` passes both.
       - id: import-from-the-defining-module
         name: "inside the package, import a name from the module that defines it"
         entry: '^(from\s+django_data_shape(\.(?!(utils|version)\b)\w+)?\s+import|import\s+django_data_shape\b)'

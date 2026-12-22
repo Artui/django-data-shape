@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Documentation
 
 - The README opens with what the package does, then why a small or an even test database misleads.
+- The page on keys and the `KeyStrategy` reference no longer say that a foreign key is filled
+  without a lookup: a `FanOut` reads its parents' keys once, before any row is generated.
 
 ## [0.27.0] — 2026-11-13
 

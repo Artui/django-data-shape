@@ -62,8 +62,8 @@ print(result.rows)
   function of the row index. Integer keys count from one and the identity
   sequence is moved past them afterwards; UUID keys are derived from the seed, so
   two builds of one shape agree. Determinism is the requirement, not integers --
-  it is what lets a foreign key be satisfied without a lookup and what makes a
-  self-referential tree acyclic. A key type with no obvious strategy is refused
+  it is what lets a self-referential tree compute its parents' keys, and what makes
+  it acyclic. A key type with no obvious strategy is refused
   rather than guessed, and `keys=KeyFunction(...)` declares one. See
   [Keys](keys.md).
 - **Every value goes through its field's `get_db_prep_save`.** Without it a naive
