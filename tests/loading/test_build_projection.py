@@ -368,8 +368,6 @@ def test_the_same_statement_without_reads_is_told_what_is_missing() -> None:
 
 def test_a_uuid_keyed_projection_works_where_the_key_stream_exceeds_a_bigint() -> None:
     """The half of all tables that could not be projected at all."""
-    from django_data_shape.utils import field_stream
-
     seed = 3
     assert field_stream(seed, KeyedSession._meta.db_table, ":key") > 2**63 - 1
 

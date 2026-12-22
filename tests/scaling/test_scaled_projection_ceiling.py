@@ -77,7 +77,7 @@ def test_a_ceiling_that_is_still_too_low_at_the_factor_refuses_by_name() -> None
         pytest.raises(InvalidShape, match="max_rows="),
         scaled_world(_shape(max_rows=1), 10, using=connection.alias),
     ):
-        pass  # pragma: no cover - the build raises before the block runs
+        ...
 
 
 def _measure(factor: int) -> int:

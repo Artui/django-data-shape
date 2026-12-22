@@ -21,13 +21,7 @@ pytestmark = [
 
 @pytest.fixture
 def plain_database() -> Iterator[Callable[[], str]]:
-    """Make empty databases under plain names, and drop every one of them afterwards.
-
-    Only names this fixture generated are dropped, and a plain name is one the
-    connection's quoting carries intact, so the cleanup cannot reach a database
-    the test did not make -- including when a refusal under test did not happen
-    and a statement dropped or recreated one of them.
-    """
+    """Make empty databases under plain names, and drop only the ones made here."""
     made: list[str] = []
 
     def make() -> str:

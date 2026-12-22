@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from django_data_shape import (
     Constant,
@@ -64,9 +66,6 @@ def test_the_refusal_names_what_drives_the_size() -> None:
 
 def test_no_ceiling_costs_no_query() -> None:
     """A declaration that does not ask is not charged for the answer."""
-    from django.db import connection
-    from django.test.utils import CaptureQueriesContext
-
     with CaptureQueriesContext(connection) as without:
         build(_shape(max_rows=None), require_statistics=False)
 

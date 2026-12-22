@@ -78,13 +78,7 @@ def _shape(rows: int = 40, seed: int = 0) -> Shape:
 
 @pytest.fixture
 def temporary_databases() -> Iterator[list[str]]:
-    """Every database a test makes, dropped afterwards.
-
-    Templates are deliberately never cleaned up by the package -- a cache keyed
-    by content has nothing to garbage-collect against -- so a suite that makes
-    them has to. Without this the machine accumulates one per shape per code
-    change, which is a slow leak and an unpleasant thing to discover.
-    """
+    """Every database a test makes, dropped afterwards: the package never drops a template."""
     made: list[str] = []
     yield made
     for name in reversed(made):
@@ -1118,22 +1112,7 @@ def test_a_reference_into_such_a_table_refuses_the_base(temporary_databases: lis
 
 @pytest.fixture
 def roles() -> Iterator[Callable[[str], str]]:
-    """Make roles without superuser rights, and drop them afterwards with every database they own.
-
-    NOLOGIN, because nothing logs in as one: the connection takes a role with
-    ``SET ROLE``, through Django's own ``assume_role`` option, so a role needs
-    no password and no authentication rule on whichever server the suite runs
-    against -- only a suite role that may create roles, which CI's ``postgres``
-    user and a local superuser both are. The argument adds attributes:
-    ``CREATEDB`` for a role that makes templates.
-
-    Every database one of these roles owns when the test ends was made by the
-    test or handed to the role by it, since the role did not exist before the
-    test; they go first, because PostgreSQL refuses to drop a role that still
-    owns one, or owns anything inside one. The connection's role is put back
-    before anything is dropped, in case the test stopped inside
-    :func:`_acting_as`.
-    """
+    """Make NOLOGIN roles, and drop them after every database they own, or the drop is refused."""
     made: list[str] = []
 
     def make(attributes: str = "") -> str:

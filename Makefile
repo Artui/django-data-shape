@@ -5,7 +5,7 @@ help:
 	@echo "  init             Sync deps (all groups) and install pre-commit hooks"
 	@echo "  test             Run pytest against Postgres with coverage (100% required)"
 	@echo "  test-sqlite      Run the portable half on SQLite (no coverage gate)"
-	@echo "  lint             Run ruff check + ty check"
+	@echo "  lint             Run ruff check, ty check and the import contracts"
 	@echo "  lint-fix         Auto-fix lint issues with ruff"
 	@echo "  format           Format with ruff"
 	@echo "  format-check     Verify formatting"
@@ -35,6 +35,7 @@ test-sqlite:
 lint:
 	uv run ruff check .
 	uv run ty check django_data_shape
+	uv run lint-imports
 
 lint-fix:
 	uv run ruff check --fix .

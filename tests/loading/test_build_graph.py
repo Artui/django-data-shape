@@ -15,7 +15,7 @@ from django_data_shape import (
     Zipf,
 )
 from django_data_shape import build as build_shape
-from tests.testapp.models import Company, OptionalChild, Session, Tenant, TenantRecord
+from tests.testapp.models import Company, OptionalChild, Referred, Session, Tenant, TenantRecord
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),
@@ -155,8 +155,6 @@ def _correlation(column: str) -> float:
 
 def test_a_self_referential_fan_out_is_refused() -> None:
     # It would read keys from a table still empty, so it is refused by name.
-    from tests.testapp.models import Referred
-
     with pytest.raises(InvalidShape, match="points at its own table") as refused:
         Table(Referred, rows=5, label=Constant("x"), referrer=FanOut(Uniform(1, 2)))
     assert "Tree(" in str(refused.value)
