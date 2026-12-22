@@ -114,10 +114,16 @@ on_tagged_commit() {
 
 # Whether a higher vX.Y.Z than the given version is tagged. Pre-releases do not count.
 newer_version_tagged() {
-    local highest
-    highest="$(git tag --list --sort=v:refname 'v*' \
-        | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ { last = $0 } END { print last }')"
-    [[ -n "$highest" && "$highest" != "v$1" ]]
+    git tag --list 'v*' | awk -v ver="$1" '
+        BEGIN { split(ver, own, ".") }
+        /^v[0-9]+\.[0-9]+\.[0-9]+$/ {
+            split(substr($0, 2), tag, ".")
+            for (i = 1; i <= 3; i++) {
+                if (tag[i] + 0 > own[i] + 0) newer = 1
+                if (tag[i] + 0 != own[i] + 0) break
+            }
+        }
+        END { exit !newer }'
 }
 
 push_tag() {
@@ -125,8 +131,7 @@ push_tag() {
     # state. GitHub rejects a healthy tag push with a server-side
     # `remote: fatal error in commit_refs` often enough to have cost a release:
     # the package was already on the index, so the tag, the GitHub Release and
-    # the docs deploy were all lost to one flake in the one step that cannot be
-    # re-run cheaply. Seconds of retry buys back a manual recovery.
+    # the docs deploy were all lost to one flake. Seconds of retry buys back a manual recovery.
     local tag="$1" attempt=1 delay=5
     until git push origin "$tag"; do
         # A push can land and still report failure. Ask the remote rather than
@@ -192,10 +197,10 @@ do_prepare() {
             return 0
         fi
         log "v$version is tagged on this commit, finishing its release without an upload"
-        if newer_version_tagged "$version"; then
-            log "a newer version is tagged, leaving its docs in place"
-            docs=false
-        fi
+    fi
+    if newer_version_tagged "$version"; then
+        log "a newer version is tagged, leaving its docs in place"
+        docs=false
     fi
 
     log "running final test gate"

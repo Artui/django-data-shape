@@ -271,9 +271,17 @@ def test_a_rerun_behind_a_newer_release_leaves_its_docs(
     assert "--latest=false" in _created(calls)[0]
 
 
+def test_an_untagged_version_behind_a_newer_release_leaves_its_docs(
+    repo: Path, origin: Path
+) -> None:
+    _git(origin, "tag", "v1.2.0")
+    outputs, _ = _run(repo, "prepare")
+    assert outputs == _outputs("true", "true", "false")
+
+
 def test_a_prerelease_tag_is_not_a_newer_release(repo: Path, origin: Path) -> None:
     _git(origin, "tag", "v1.1.0")
-    _git(origin, "tag", "v1.1.0-rc1")
+    _git(origin, "tag", "v1.2.0-rc1")
     outputs, _ = _run(repo, "prepare")
     assert outputs["docs"] == "true"
 
@@ -281,7 +289,7 @@ def test_a_prerelease_tag_is_not_a_newer_release(repo: Path, origin: Path) -> No
 def test_versions_are_compared_by_number(repo: Path, origin: Path) -> None:
     (repo / "pkg" / "version.py").write_text('__version__ = "1.10.0"\n')
     (repo / "CHANGELOG.md").write_text(CHANGELOG.format(version="1.10.0"))
-    _git(repo, "tag", "v1.9.0")
+    _git(repo, "tag", "v1.9.1")
     _git(repo, "tag", "v1.10.0")
     outputs, _ = _run(repo, "prepare")
     assert outputs["docs"] == "true"
