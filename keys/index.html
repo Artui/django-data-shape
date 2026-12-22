@@ -784,10 +784,8 @@ deterministic function from the row index to that row's key.</p>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">)</span>
 </span></code></pre></div>
 <h2 id="why-the-keys-are-ours-at-all">Why the keys are ours at all<a class="headerlink" href="#why-the-keys-are-ours-at-all" title="Permanent link">&para;</a></h2>
-<p>Three things depend on it, and none of them depends on the keys being integers:</p>
+<p>Two things depend on it, and neither depends on the keys being integers:</p>
 <ul>
-<li><strong>A foreign key is satisfied without a lookup</strong>, because a child can compute
-  its parent's key from the parent's row index.</li>
 <li><strong>A self-referential tree is acyclic by construction</strong>, because
   <code>parent_index &lt; child_index</code> holds on the <em>index</em>, not on the value. That is
   what a <a href="../relations/#trees-a-key-to-the-tables-own-rows"><code>Tree</code></a> builds:
@@ -795,9 +793,11 @@ deterministic function from the row index to that row's key.</p>
 <li><strong>Two builds of one shape agree</strong>, because the same seed produces the same
   keys.</li>
 </ul>
-<p>All three follow from determinism. Integers were only the most obvious
+<p>Both follow from determinism. Integers were only the most obvious
 deterministic function, and treating them as the requirement is what once made a
 UUID-keyed project unable to use this package at all.</p>
+<p>A <code>FanOut</code> does not depend on it. It reads its parents' keys, once and before any
+row is generated, because the parents may be rows your own code made.</p>
 <h2 id="what-is-inferred">What is inferred<a class="headerlink" href="#what-is-inferred" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

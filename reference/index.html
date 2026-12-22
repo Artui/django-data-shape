@@ -8158,12 +8158,11 @@ query with a different plan.</p>
 range was never the requirement: what the design actually rests on is that
 the key is a <strong>deterministic function of the row index</strong>, and integers were
 only the most obvious such function.</p>
-<p>Everything the dense range bought is bought by determinism instead. A child
-can compute its parent's key from the parent's <em>index</em>, so a foreign key is
-satisfied without a lookup whatever the key type. A self-referential tree is
-acyclic because <code>parent_index &lt; child_index</code> holds on the index, not on the
-value. And two builds of one shape agree because the same seed produces the
-same keys.</p>
+<p>Everything the dense range bought is bought by determinism instead. A
+self-referential tree computes a parent's key from the parent's <em>index</em>,
+whatever the key type, and is acyclic because <code>parent_index &lt; child_index</code>
+holds on the index, not on the value. And two builds of one shape agree
+because the same seed produces the same keys.</p>
 <p><code>stream</code> is a per-table value derived from the seed, so a strategy that
 needs entropy has some. One that does not -- a counter, or a caller's own
 function -- ignores it, exactly as a positional distribution ignores its
