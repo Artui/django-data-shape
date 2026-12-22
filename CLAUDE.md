@@ -1,210 +1,100 @@
-# CLAUDE.md
+# django-data-shape
 
-Guidance for working in this repository. The design that produced it lives in the
-workspace roadmap, not here; this file is about how the code is written.
+Builds a realistically shaped test database from a declaration over Django models: row counts,
+value skew, foreign-key fan-out with a long tail, where related rows physically sit, and the
+invariants that make the data possible. It loads with `COPY`, runs `ANALYZE`, and can keep the
+result as a template database.
 
-## What this package is
+It depends on Django alone. psycopg 3 and pytest are extras, and only `fixtures/` imports pytest.
+It is not a fixtures library: objects made with `model_bakery` can be the parents of a declared
+table.
 
-`django-data-shape` builds a realistically shaped test database from a
-declaration over Django models: cardinality, value skew, foreign-key fan-out as a
-distribution with a long tail, the physical placement of related rows, and the
-business invariants that make the data possible at all. It loads by `COPY`, runs
-`ANALYZE`, and caches the result as a template database.
+One claim decides the design questions: **if the query planner does not change its mind because
+of this library, the library did nothing.** Row count is not shape; statistics and placement are.
+Three things are easy to get backwards:
 
-It exists for one claim, and every design decision answers to it: **if the query
-planner does not change its mind because of this library, the library did
-nothing.** Row count is not shape. Statistics are, and so is placement.
-
-Three things follow that are easy to get backwards:
-
-- **Uniform fan-out makes the planner always right**, because the average is the
-  truth. A generator that gives every parent ten children builds the one database
-  in which join misestimation cannot occur.
-- **Generating children parent-by-parent clusters them perfectly**, a layout no
-  production table has, which flatters every index scan.
-- **Rows without statistics are worse than few rows**, because the planner
-  guesses a default selectivity and commits to it.
-
-It is **not** a fixtures library. `model_bakery` makes objects and does it well;
-this composes with it rather than replacing it.
+- **An even fan-out hides misestimates.** When every parent has ten children the average is the
+  truth, so the planner is always right.
+- **Children written parent by parent are perfectly clustered**, which no production table is, and
+  every index scan looks cheap. That is why `placement` defaults to `arrival`.
+- **Rows without statistics are worse than few rows.** `build()` owns the order: load, reset the
+  sequence, `ANALYZE`.
 
 ## Commands
 
-```bash
-make init          # uv sync --all-groups + pre-commit install
-make test          # pytest against Postgres, 100% line+branch required
-make test-sqlite   # the portable half only, no coverage gate
-make lint          # ruff check + ty check
-make format        # ruff format
-make docs-build    # mkdocs build --strict
-RELEASE_BRANCH=release/X.Y.Z make release-check-branch  # refuse a branch whose bump is missing
-```
+- What CI checks, except the version matrix, the lowest declared versions, the scan of the history
+  for secrets and the version bump of a release branch:
+  `make lint format-check test docs-build && uv run pre-commit run --all-files`
+- `make test` needs a running PostgreSQL, found through `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`
+  and `PGDATABASE`. Without one it fails to connect, on purpose. `make test-sqlite` runs the
+  portable half, and its green says nothing about loading, statistics or templates.
+- One test file: `uv run pytest tests/loading/test_build.py --no-cov`. Without `--no-cov` it fails
+  the 100% coverage gate, which counts the whole package.
+- Two runs on one server need different `PGDATABASE` values.
 
-`make test` needs a running Postgres. That is deliberate -- see Tests.
+Style, layering, comment length and the like are checks, in `pyproject.toml` and
+`.pre-commit-config.yaml`; their messages say what to do.
 
-## Structural rules
+## Where code goes
 
-- **One exported symbol per file**, file named in `snake_case` after it.
-- Private one-file helpers are prefixed `_`; helpers used across files go in
-  `utils.py`.
-- **Top-level imports only.** No function-level imports.
-- **Full type annotations** on every function and method.
-- `__init__.py` is the only re-export point, and holds no logic.
-- Every annotated module starts with `from __future__ import annotations`. Ruff's
-  `required-imports` enforces this rather than leaving it to memory.
-- **The package root is a table of contents, not a drawer.** It holds
-  `__init__.py`, `version.py` and `utils.py`; everything this package does lives
-  in a subpackage named for a concern. Those are `declaration/` (what a user
-  writes and what refuses it), `relations/`, `generation/`, `loading/`,
-  `invariants/`, `databases/`, `backends/`, `scaling/`, the vocabulary
-  directories `derivations/`, `distributions/` and `keys/`, the value carriers in
-  `types/`, and the pytest surface in `fixtures/`. Three modules on one concern
-  earn a directory; below three they join the neighbouring concern rather than
-  sitting at the root. A name says what the code does, so `helpers/`, `core/`,
-  `common/` and `misc/` are refused -- each is the flat root again one level
-  down. An exception lives beside the code that raises it, or, where many
-  modules raise it, in the subpackage whose failure it names, which is why there
-  is no `exceptions/`.
-
-  This rule is asserted in `tests/test_package_layout.py` rather than trusted,
-  because prose is what failed the first time: the six rules above all govern a
-  *file*, every one of them was satisfied, and forty-two modules still piled up
-  at the package root. The test gates both halves -- the root allowlist, and
-  that no module name is used at two levels.
+- `declaration/` is what a user writes and what refuses it. `relations/`, `distributions/`,
+  `derivations/`, `keys/` and `invariants/` are its vocabulary. `generation/` turns it into rows,
+  `loading/` writes them, `databases/` keeps and clones the result, `scaling/` builds one shape at
+  several sizes, `fixtures/` is the pytest surface. `backends/` refuses a connection. `types/`
+  holds value types and protocols.
+- A new subpackage is named for a concern, never `helpers/` or `core/`, and holds three modules or
+  more. A new module at the package root is a structural decision: `tests/test_package_layout.py`
+  and the import contract both refuse it.
+- An exception lives beside the code that raises it, or, when several subpackages raise it, in the
+  one whose failure it names. There is no `exceptions/`.
+- A new public name is exported from the package root, whose `__init__.py` holds no logic, and has
+  an entry in `docs/reference.md`. The fixtures are the exception: they are imported from
+  `django_data_shape.fixtures`, so that importing the package does not need pytest.
 
 ## The rules the design rests on
 
-These are not style preferences; each one is what keeps a feature buildable.
+- **A shape is generated in one pass, parent before child.** A value is computed when its row is
+  emitted, from that row and its parent. Anything that needs a global solve cannot stream into
+  `COPY`, and is out of scope.
+- **A distribution is declared over a fixed row count, never as a multiplier.** Rows times fan-out
+  would make the size of a table something nobody declared. A `Projection` is the exception: its
+  size is what it copies, and `max_rows` bounds it.
+- **This package assigns the primary keys, each a function of the row's index.** So a child knows
+  its parent's key without a lookup, and a tree has no cycle because a parent's index is lower.
+  It also means the sequence has to be reset after a load, or the first `create()` in a test
+  collides.
+- **Generation runs no query.** A `Derived`, a distribution or a key function that reaches the
+  database is refused, because a query per row is the cost `COPY` avoids.
+- **Refuse, never approximate.** A declaration that cannot be satisfied raises `InvalidShape`, when
+  it is declared if the declaration alone shows it, and the message names the field or constraint
+  and the arithmetic.
+- **Say what a backend cannot do.** Rows and cardinality work anywhere, with
+  `require_statistics=False`. Statistics, plans and templates are PostgreSQL only: `build()` raises
+  `UnsupportedBackend`, and the shape and template fixtures skip with the same message.
+- **psycopg 2 is refused**: its `copy_expert` takes a file, so the rows would have to be
+  materialised first.
 
-- **A shape must be generatable in one pass, parent before child.** Every
-  primitive has to be computable when a row is emitted, knowing only its parent.
-  Anything needing a global solve is a constraint satisfaction problem, and a CSP
-  cannot stream into `COPY`. This is the boundary that keeps the package a
-  library.
-- **A distribution is declared over a fixed count, never as a multiplier.** Rows
-  times fan-out makes cardinality emergent and therefore unassertable. The same
-  rule governs M2M edge counts and per-group invariants, where one distribution
-  is *derived* from another rather than declared beside it.
-- **This package owns the primary keys** -- dense, deterministic, `1..N`. That is
-  what lets a child's foreign key be satisfied by construction with no lookup, and
-  it is why self-referential trees are acyclic for free (`parent_id < id`). It
-  also means the sequence must be reset to `N+1` after loading, or the first ORM
-  `create()` in a test raises `IntegrityError`.
-- **Refuse loudly rather than approximate.** A declaration that cannot be
-  satisfied is rejected at declaration time, naming the field or constraint and
-  the arithmetic -- never generated as a best effort.
-- **Degrade honestly.** Generation and cardinality work on any backend;
-  everything statistics-shaped is Postgres-only and must say so rather than
-  appearing to work. A shaped database that silently gives a meaningless plan is
-  worse than a skip.
+## Traps
 
-## Adding a feature
-
-Write the test first, watch it fail, then implement. A new public symbol gets its
-own module, a re-export in `__init__.py`, and a docs entry.
+- A template is found by a digest of its shape, and each declaration says what it is through
+  `canonical()`. A new parameter left out of it makes two different shapes share one template.
+- A `Distribution` keeps no state between calls: a value depends only on the row and its draw.
 
 ## Tests
 
-- `tests/` mirrors the source layout.
-- `pytest-asyncio` runs in auto mode.
-- **100% line and branch coverage.** Never `# pragma: no cover` -- restructure
-  the code instead.
-- **The default backend is Postgres, not SQLite**, and that is the package's own
-  thesis applied to itself: a suite that passes because the backend could not
-  check anything is exactly the failure this library exists to expose. A
-  contributor without a local server gets a connection error rather than a
-  misleading pass. `make test-sqlite` runs the portable half.
-- **Backend-refusal paths branch on the connection's vendor, so they are
-  covered by passing a vendor -- not by running the suite on the backend being
-  refused.** Keep it that way: a degradation path reachable only on the backend it
-  refuses cannot be covered by the job that gates coverage, and the gate would
-  have to move somewhere it means less.
-- A test that asserts a plan must assert the *plan*, never a duration.
-- **Parallel runs on one server stay apart by `PGDATABASE`.** Template databases are
-  server-wide and named by a digest of the shape, so `tests/conftest.py` salts every
-  template's key with it: two runs with different `PGDATABASE` values share no
-  template. A test asserting a shape left nothing behind names that shape's databases
-  (`_left_by`) rather than listing the server's.
-
-## Type checking
-
-`ty`, not mypy. `make type-check` runs it over the package.
-No `# type: ignore` -- a pre-commit hook rejects it.
-
-## Comment budget
-
-`#` comments and docstrings both count, in the package and in the tests:
-
-- A class: at most three lines (its docstring plus comments in its body outside its methods).
-- A function or method: at most one line (docstring plus comments inside it, or directly
-  above it).
-- A module: nothing before the first import (no module docstring, no header comment); a
-  package `__init__.py` with nothing to export is empty.
-- Exempt: directives (`# noqa`, `# ty:`, `# vX.Y.Z` pins), migrations, and a docstring
-  the code or a test reads through `__doc__`, which is data.
-
-A docstring a `:::` page renders (the object, and its public members unless `members:`
-narrows them) is exempt too: it is the API reference. Comments around it still count.
-Condense rather than move: a reason that does not fit is cut, not relocated to prose
-elsewhere. The exception is a walkthrough comment inside a `--8<--` snippet section of a
-`docs/` example: its prose moves onto the page beside the include. A body left empty by a removed docstring takes `...`. Ruff's E501 is on at 100
-columns and `ruff format` never wraps a comment, so a line that does not fit is
-condensed, not wrapped; an unbreakable string such as a URL takes `# noqa: E501`. The workbench's
-`bin/comment-budget.py` lists the violations.
-
-## Linting and formatting
-
-Ruff is the source of truth for both. Use `...` over `pass` for empty bodies.
-**`make lint` does not run `ruff format --check`; CI does.** Run
-`uv run ruff format --check` before pushing.
-
-## Imports inside the package
-
-Absolute only. `from django_data_shape.x import y`, never `from .x import y` --
-`ban-relative-imports = "all"` rejects every relative form including single-dot.
-
-## Compatibility floor
-
-`django>=4.2`, `python>=3.10`. The floor is a claim checked per PR by the
-`lowest declared versions` CI job, which resolves `--resolution lowest-direct`
-and runs the suite against that resolution. Raise a floor only when a
-declaration needs a newer API -- never on age.
-
-`psycopg[binary]>=3.2` is the `postgres` extra. psycopg 2 is deliberately
-unsupported: `copy_expert` takes a file-like object, so it would mean
-materialising generated rows before loading them, which is the cost this package
-exists to avoid.
-
-## CI and pre-commit
-
-Every action is pinned to a commit SHA with a trailing `# vX.Y.Z` comment. The
-comment is functional -- Dependabot parses it and rewrites both together.
-
-Pre-commit runs gitleaks, the standard hygiene hooks, ruff, ty, and four
-convention guards: no absolute local paths, no internal plan labels, no
-mypy-style `# type: ignore`, no emoji or marker glyphs in code, docs or
-changelogs. Never add a `--no-verify` escape hatch; fix the cause.
-
-**The coverage gate lives on the Postgres job**, inverting the arrangement in
-the sibling repos. There, Postgres-only paths were the exception; here they are
-the product, so gating on the portable matrix would gate on the half that proves
-least.
+- **The coverage gate runs on PostgreSQL**, because loading and statistics are the product. So
+  cover a refusal by passing a connection with another vendor or version, never by running the
+  suite on the backend it refuses.
+- A test about a plan asserts the plan, never a duration.
+- Templates belong to the server, not to a database, so `tests/conftest.py` adds `PGDATABASE` to
+  every template's key. A test that nothing was left behind asks for that shape's databases
+  (`_left_by`); a list of the server's would include another run's.
 
 ## Releasing
 
-```bash
-make release-bump VERSION=X.Y.Z
-# edit CHANGELOG.md to fill in the new section, review the diff
-# open a PR, get it reviewed, merge to main
-```
-
-Merging to `main` triggers `release.yml`, which no-ops unless the version in
-source has been bumped past the most recent `vX.Y.Z` tag.
-**If a step fails, re-run the job**, whichever step it was. Once the tag exists, a
-re-run on the tagged commit skips the upload and does the rest. Do **not** hand-push
-the tag: it stands for a finished upload, so the re-run would never make one.
-
-A PR from `release/X.Y.Z` (a suffix, `release/X.Y.Z-anything`, is allowed) runs
-`make release-check-branch` in CI (the `release branch version` job): it fails until
-`django_data_shape/version.py` reads X.Y.Z, CHANGELOG.md has a `## [X.Y.Z]` section and
-`vX.Y.Z` is not yet tagged, since a merge without the bump releases nothing.
+- A merge to `main` publishes only when the version in `version.py` has no tag yet. A release is a
+  PR from `release/X.Y.Z` that includes `make release-bump VERSION=X.Y.Z`.
+- If a step fails, re-run the job, whichever step it was. Never push the tag by hand: it stands for
+  a finished upload, so the re-run would never make one.
+- PyPI trusts the workflow file `release.yml` and the environment `pypi` by name. Renaming either
+  breaks the next release, and no check here fails first.
