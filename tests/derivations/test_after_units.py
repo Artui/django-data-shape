@@ -33,9 +33,7 @@ def test_a_datetime_parent_under_a_date_child_is_refused() -> None:
             Performance,
             rows=10,
             playhouse=FanOut(Zipf()),
-            starts_at=Sequential(
-                dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc), dt.timedelta(hours=1)
-            ),
+            starts_at=Sequential(dt.datetime(2026, 1, 1, tzinfo=dt.UTC), dt.timedelta(hours=1)),
             doors_on=After("playhouse.announced_at", within=dt.timedelta(days=1)),
         )
 
@@ -46,9 +44,7 @@ def test_matching_kinds_are_accepted() -> None:
         Performance,
         rows=10,
         playhouse=FanOut(Zipf()),
-        starts_at=Sequential(
-            dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc), dt.timedelta(hours=1)
-        ),
+        starts_at=Sequential(dt.datetime(2026, 1, 1, tzinfo=dt.UTC), dt.timedelta(hours=1)),
         doors_on=After("playhouse.opened_on", within=dt.timedelta(days=1)),
     )
 

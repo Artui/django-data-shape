@@ -39,7 +39,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 # gets a single test of its own at the bottom.
 pytestmark = [pytest.mark.django_db]
 
-_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 
 
 def _orders(rows: int = 10) -> Shape:

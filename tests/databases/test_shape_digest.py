@@ -50,7 +50,7 @@ from tests.testapp.models import (
 # whether a database is worth building at all, so it has to be answerable before
 # any connection exists.
 
-_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 _ROOT = Path(__file__).resolve().parent.parent.parent
 
 

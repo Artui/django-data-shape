@@ -210,12 +210,7 @@ def test_a_null_share_leaves_the_counts_an_upper_bound_and_says_so() -> None:
 
 @pytest.fixture
 def temporary_databases() -> Iterator[list[str]]:
-    """Every database a test makes, dropped afterwards.
-
-    A template is a content-keyed cache with nothing to garbage-collect against,
-    so the package deliberately never removes one and a suite that makes them
-    has to.
-    """
+    """Every database a test makes, dropped afterwards: the package never drops a template."""
     made: list[str] = []
     yield made
     for name in reversed(made):

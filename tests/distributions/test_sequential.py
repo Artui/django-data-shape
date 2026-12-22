@@ -12,7 +12,7 @@ def test_it_advances_with_the_row() -> None:
 
 
 def test_it_walks_a_timeline() -> None:
-    start = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+    start = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
     sequential = Sequential(start, datetime.timedelta(seconds=3))
 
     assert sequential.value(0, 0.0) == start

@@ -6,7 +6,7 @@ import pytest
 
 from django_data_shape import After, InvalidShape, Scope
 
-_SIGNED_UP = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_SIGNED_UP = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 
 
 def test_the_gap_starts_at_the_parents_value() -> None:

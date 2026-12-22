@@ -12,6 +12,7 @@ from django_data_shape import (
     Uniform,
     Zipf,
     build,
+    shape_digest,
 )
 from tests.testapp.models import Company, Membership, Person
 
@@ -144,8 +145,6 @@ def test_a_subset_too_small_for_the_busiest_group_is_refused(a_world: None) -> N
 
 def test_the_declaration_still_digests(a_world: None) -> None:
     """`parents=` is part of what the shape is, so it has to reach the hash."""
-    from django_data_shape import shape_digest
-
     assert shape_digest(_shape(first_half=True)) != shape_digest(_shape(first_half=False))
 
 

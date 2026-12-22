@@ -2,7 +2,16 @@ from __future__ import annotations
 
 import pytest
 
-from django_data_shape import Constant, FanOut, InvalidShape, Projection, Shape, Table, Uniform
+from django_data_shape import (
+    Constant,
+    FanOut,
+    InvalidShape,
+    Projection,
+    Shape,
+    Table,
+    Uniform,
+    build,
+)
 from tests.testapp.models import Event, EventSession, Template
 
 pytestmark = pytest.mark.django_db
@@ -71,8 +80,6 @@ def test_a_doubled_percent_still_reaches_the_database_as_an_operator() -> None:
         ),
         seed=5,
     )
-
-    from django_data_shape import build
 
     build(shape, require_statistics=False)
 

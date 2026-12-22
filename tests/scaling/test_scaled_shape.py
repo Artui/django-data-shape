@@ -35,7 +35,7 @@ from tests.testapp.models import (
 # growth assertions it exists for are not gated on Postgres the way a plan
 # assertion is.
 
-_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 
 
 def _orders(rows: int = 100) -> Table:

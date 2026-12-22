@@ -690,7 +690,7 @@ def _what_makes_a_unique_column_new(field: Field[Any, Any], rows: int) -> str:
             "Func(function='gen_random_uuid', output_field=UUIDField())."
         )
     if isinstance(field, DateTimeField):
-        start = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+        start = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
         offered = Sequential(start, datetime.timedelta(seconds=1))
     elif isinstance(field, DateField):
         offered = Sequential(datetime.date(2020, 1, 1), datetime.timedelta(days=1))

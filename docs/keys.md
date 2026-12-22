@@ -23,10 +23,8 @@ Table(
 
 ## Why the keys are ours at all
 
-Three things depend on it, and none of them depends on the keys being integers:
+Two things depend on it, and neither depends on the keys being integers:
 
-- **A foreign key is satisfied without a lookup**, because a child can compute
-  its parent's key from the parent's row index.
 - **A self-referential tree is acyclic by construction**, because
   `parent_index < child_index` holds on the *index*, not on the value. That is
   what a [`Tree`](relations.md#trees-a-key-to-the-tables-own-rows) builds:
@@ -34,9 +32,12 @@ Three things depend on it, and none of them depends on the keys being integers:
 - **Two builds of one shape agree**, because the same seed produces the same
   keys.
 
-All three follow from determinism. Integers were only the most obvious
+Both follow from determinism. Integers were only the most obvious
 deterministic function, and treating them as the requirement is what once made a
 UUID-keyed project unable to use this package at all.
+
+A `FanOut` does not depend on it. It reads its parents' keys, once and before any
+row is generated, because the parents may be rows your own code made.
 
 ## What is inferred
 

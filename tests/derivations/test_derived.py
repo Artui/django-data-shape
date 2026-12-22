@@ -4,7 +4,7 @@ import operator
 
 import pytest
 
-from django_data_shape import Derivation, Derived, InvalidShape, Scope
+from django_data_shape import Constant, Derivation, Derived, InvalidShape, Scope
 
 
 def test_it_computes_from_the_sources_it_was_given() -> None:
@@ -51,8 +51,6 @@ def test_it_satisfies_the_derivation_protocol() -> None:
 
 
 def test_a_distribution_is_not_a_derivation() -> None:
-    from django_data_shape import Constant
-
     # A distribution is the marginal shape of a column, so nothing may pick a derivation up.
     assert not isinstance(Constant(1), Derivation)
 

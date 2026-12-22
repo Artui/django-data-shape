@@ -39,7 +39,7 @@ from tests.testapp.models import (
 
 pytestmark = pytest.mark.django_db(databases=["default", "not_postgres"])
 
-_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 _ALIAS = "not_postgres"
 _TIGHT = datetime.timedelta(minutes=1)
 

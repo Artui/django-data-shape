@@ -116,4 +116,4 @@ def test_an_exotic_key_is_prepared_by_its_field_like_any_other_value() -> None:
 
     stored = sorted(Reading.objects.values_list("at", flat=True))
 
-    assert stored[0] == datetime.datetime(2020, 1, 1, 18, 0, tzinfo=datetime.timezone.utc)
+    assert stored[0] == datetime.datetime(2020, 1, 1, 18, 0, tzinfo=datetime.UTC)

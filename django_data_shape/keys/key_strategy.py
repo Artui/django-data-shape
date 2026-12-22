@@ -11,12 +11,11 @@ class KeyStrategy(Protocol):
     the key is a **deterministic function of the row index**, and integers were
     only the most obvious such function.
 
-    Everything the dense range bought is bought by determinism instead. A child
-    can compute its parent's key from the parent's *index*, so a foreign key is
-    satisfied without a lookup whatever the key type. A self-referential tree is
-    acyclic because ``parent_index < child_index`` holds on the index, not on the
-    value. And two builds of one shape agree because the same seed produces the
-    same keys.
+    Everything the dense range bought is bought by determinism instead. A
+    self-referential tree computes a parent's key from the parent's *index*,
+    whatever the key type, and is acyclic because ``parent_index < child_index``
+    holds on the index, not on the value. And two builds of one shape agree
+    because the same seed produces the same keys.
 
     ``stream`` is a per-table value derived from the seed, so a strategy that
     needs entropy has some. One that does not -- a counter, or a caller's own

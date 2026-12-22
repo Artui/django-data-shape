@@ -566,7 +566,7 @@ def test_a_table_that_asks_for_nothing_says_so_rather_than_guessing() -> None:
     assert Table(Company, rows=3, name=Constant("acme")).statistics == {}
 
 
-_PROJECT_START = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_PROJECT_START = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 
 
 def _project(**overrides: Any) -> Table:

@@ -7,9 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-22
+
+### Removed
+
+- **Python 3.10.** `requires-python` is `>=3.11`; Python 3.10 reached its end of life in
+  October 2026. 0.27.0 is the last release that supports it, and pip keeps an install on 3.10
+  there. No supported Django version is dropped.
+
 ### Documentation
 
 - The README opens with what the package does, then why a small or an even test database misleads.
+- The page on keys and the `KeyStrategy` reference no longer say that a foreign key is filled
+  without a lookup: a `FanOut` reads its parents' keys once, before any row is generated.
 
 ## [0.27.0] — 2026-11-13
 
@@ -2040,7 +2050,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   into `COPY FROM STDIN`, which psycopg 2 cannot do without materialising them
   first.
 
-[Unreleased]: https://github.com/Artui/django-data-shape/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/Artui/django-data-shape/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/Artui/django-data-shape/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/Artui/django-data-shape/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Artui/django-data-shape/compare/v0.25.1...v0.26.0
 [0.25.1]: https://github.com/Artui/django-data-shape/compare/v0.25.0...v0.25.1
