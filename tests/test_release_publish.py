@@ -177,6 +177,11 @@ fi
 exit 0
 """
 
+CURL_STUB = """#!/usr/bin/env bash
+echo "curl $*" >>"$CALLS"
+printf '%s' "$INDEX_STATUS"
+"""
+
 
 @pytest.fixture
 def origin(repo: Path, tmp_path: Path) -> Path:
@@ -185,14 +190,21 @@ def origin(repo: Path, tmp_path: Path) -> Path:
     _git(repo, "remote", "add", "origin", str(bare))
     stubs = tmp_path / "bin"
     stubs.mkdir()
-    for name, body in (("uv", UV_STUB), ("gh", GH_STUB)):
+    for name, body in (
+        ("uv", UV_STUB),
+        ("gh", GH_STUB),
+        ("curl", CURL_STUB),
+        ("sleep", "#!/usr/bin/env bash\n"),
+    ):
         (stubs / name).write_text(body)
         (stubs / name).chmod(0o755)
     return bare
 
 
-def _run(repo: Path, phase: str, *, draft: str = "") -> tuple[dict[str, str], list[str]]:
-    """The step outputs and the uv and gh calls; `draft` is empty when no release exists."""
+def _run(
+    repo: Path, phase: str, *, draft: str = "", index: str = "404", fails_with: str = ""
+) -> tuple[dict[str, str], list[str]]:
+    """The step outputs and the stubbed calls; `draft` is empty when no release exists."""
     calls, outputs = repo.parent / "calls", repo.parent / "outputs"
     calls.write_text("")
     outputs.write_text("")
@@ -205,12 +217,14 @@ def _run(repo: Path, phase: str, *, draft: str = "") -> tuple[dict[str, str], li
         "GITHUB_OUTPUT": str(outputs),
         "CALLS": str(calls),
         "RELEASE_IS_DRAFT": draft,
+        "INDEX_STATUS": index,
     }
     env.pop("DRY_RUN", None)
     result = subprocess.run(
         ["bash", str(SCRIPT), phase], cwd=repo, env=env, capture_output=True, text=True
     )
-    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.returncode == (1 if fails_with else 0), result.stdout + result.stderr
+    assert fails_with in result.stderr
     pairs = (line.split("=", 1) for line in outputs.read_text().splitlines())
     return dict(pairs), calls.read_text().splitlines()
 
@@ -301,6 +315,63 @@ def test_a_workstation_rerun_uploads_nothing(repo: Path, origin: Path) -> None:
     _, calls = _run(repo, "all")
     assert "uv publish" not in calls
     assert len(_created(calls)) == 1
+
+
+def _merge(repo: Path) -> None:
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "unreleased")
+
+
+def test_a_merge_does_not_take_over_an_uploaded_release(repo: Path, origin: Path) -> None:
+    _merge(repo)
+    outputs, calls = _run(repo, "prepare", index="200", fails_with="re-run the release job")
+    assert outputs == {}
+    (asked,) = calls
+    assert asked.endswith(" https://pypi.org/pypi/pkg/1.1.0/json")
+    assert not (repo / ".release-metadata").exists()
+
+
+def test_a_merge_still_releases_a_version_that_was_never_uploaded(repo: Path, origin: Path) -> None:
+    _merge(repo)
+    outputs, _ = _run(repo, "prepare", index="404")
+    assert outputs == _outputs("true", "true", "true")
+
+
+@pytest.mark.parametrize("status", ["503", "000", ""])
+def test_a_merge_waits_for_an_index_that_does_not_answer(
+    repo: Path, origin: Path, status: str
+) -> None:
+    _merge(repo)
+    outputs, _ = _run(repo, "prepare", index=status, fails_with="could not tell whether pkg 1.1.0")
+    assert outputs == {}
+
+
+def test_the_commit_that_bumped_the_version_is_never_refused(repo: Path, origin: Path) -> None:
+    version = repo / "pkg" / "version.py"
+    for number in ("1.0.0", "1.1.0"):
+        version.write_text(f'__version__ = "{number}"\n')
+        _git(repo, "commit", "-q", "-a", "-m", number)
+    outputs, _ = _run(repo, "prepare", index="200")
+    assert outputs == _outputs("true", "true", "true")
+
+
+def test_a_workstation_rerun_pushes_the_tag_origin_refused(repo: Path, origin: Path) -> None:
+    hook = origin / "hooks" / "update"
+    hook.write_text("#!/usr/bin/env bash\nexit 1\n")
+    hook.chmod(0o755)
+    _, calls = _run(repo, "all", fails_with="tag push of v1.1.0 failed")
+    assert "uv publish" in calls
+    assert _created(calls) == []
+    hook.unlink()
+    _, calls = _run(repo, "all", index="200")
+    assert "uv publish" not in calls
+    assert len(_created(calls)) == 1
+    _git(origin, "rev-parse", "--verify", "refs/tags/v1.1.0")
+
+
+def test_a_local_tag_alone_does_not_stand_for_an_upload(repo: Path, origin: Path) -> None:
+    _git(repo, "tag", "v1.1.0")
+    _, calls = _run(repo, "all", index="404")
+    assert "uv publish" in calls
 
 
 def test_each_workflow_step_waits_for_its_own_output() -> None:
