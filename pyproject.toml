@@ -87,7 +87,7 @@ dev = [
     "pre-commit>=4.0.0",
     "pytest>=8.0.0",
     "pytest-django>=4.9.0",
-    "pytest-cov>=6.0.0",
+    "pytest-cov>=7.0.0",
     "pytest-asyncio>=0.24.0",
     # Backs the ``TID`` rule selection below; ruff reads its settings from the
     # flake8-tidy-imports namespace and the plugin is what defines them.
