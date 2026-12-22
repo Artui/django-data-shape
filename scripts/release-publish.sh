@@ -34,7 +34,7 @@
 # A merge can land between an upload and the re-run that tags it. `prepare` fails on
 # that merge, because PyPI holds files its commit does not build. A version that was
 # never uploaded is released by whichever merge gets its tests green, and re-running
-# that merge's job finishes it: its rebuilt files match the ones PyPI holds.
+# that merge's job finishes it, as long as its rebuilt files match the ones PyPI holds.
 #
 # Required env:
 #   PACKAGE_NAME    The name on PyPI, for the logs and for asking PyPI about a version.
@@ -110,8 +110,8 @@ tag_exists() {
 }
 
 # Whether HEAD itself set the version, rather than a commit before it. HEAD^ is main before
-# the merge, since main takes squash merges only. A version file HEAD^ does not have, or that
-# reads differently there, says nothing about the version, so it does not count as setting it.
+# the merge, since main takes squash merges only. A version file HEAD^ does not have, or
+# where the pattern finds nothing, says nothing about the version: that is not setting it.
 version_set_by_head() {
     local entry before
     entry="$(awk 'NF { print; exit }' <<<"$VERSION_FILES")"
@@ -265,8 +265,8 @@ do_prepare() {
     if [[ "$may_be_uploaded" == true ]]; then
         answer="$(mktemp)"
         if on_index "$version" "$answer" && ! index_holds_our_build "$answer"; then
-            echo "$PACKAGE_NAME $version is on PyPI, built from another commit: re-run the" \
-                "release job that uploaded it, or release a new version" >&2
+            echo "$PACKAGE_NAME $version is on PyPI, but not known to be this commit's build:" \
+                "re-run the release job that uploaded it, or release a new version" >&2
             exit 1
         fi
         rm -f "$answer"

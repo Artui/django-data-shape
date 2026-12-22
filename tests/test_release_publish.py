@@ -346,7 +346,7 @@ def _merge(repo: Path) -> None:
 
 
 WHEEL, SDIST = BUILT
-REFUSED = "pkg 1.1.0 is on PyPI, built from another commit"
+REFUSED = "pkg 1.1.0 is on PyPI, but not known to be this commit's build"
 
 
 @pytest.mark.parametrize(
