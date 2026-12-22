@@ -200,10 +200,9 @@ make release-bump VERSION=X.Y.Z
 
 Merging to `main` triggers `release.yml`, which no-ops unless the version in
 source has been bumped past the most recent `vX.Y.Z` tag.
-**If a step after the PyPI upload fails, re-run the job** -- every phase is
-idempotent and that is the designed recovery. Do **not** hand-push the tag:
-`prepare` gates on the tag, so a manual one makes it report `released=false` and
-skips both the finalize step and the docs deploy.
+**If a step fails, re-run the job**, whichever step it was. Once the tag exists, a
+re-run on the tagged commit skips the upload and does the rest. Do **not** hand-push
+the tag: it stands for a finished upload, so the re-run would never make one.
 
 A PR from `release/X.Y.Z` (a suffix, `release/X.Y.Z-anything`, is allowed) runs
 `make release-check-branch` in CI (the `release branch version` job): it fails until
