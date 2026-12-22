@@ -20,7 +20,7 @@ from django_data_shape.generation.generate_rows import generate_rows
 from django_data_shape.relations.fan_out_plan import FanOutPlan
 from tests.testapp.models import Company, Order, Ticket
 
-_SIGNED_UP = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_SIGNED_UP = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 
 
 def _order(rows: int) -> Table:

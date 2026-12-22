@@ -67,7 +67,7 @@ from tests.testapp.models import (
     Voucher,
 )
 
-_START = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_START = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 
 _LETTERS = "abcdefghijklmnopqrstuvwxyz"
 

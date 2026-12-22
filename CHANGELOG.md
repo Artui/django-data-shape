@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Python 3.10.** `requires-python` is `>=3.11`; Python 3.10 reached its end of life in
+  October 2026. 0.27.0 is the last release that supports it, and pip keeps an install on 3.10
+  there. No supported Django version is dropped.
+
 ### Documentation
 
 - The README opens with what the package does, then why a small or an even test database misleads.

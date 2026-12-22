@@ -33,9 +33,7 @@ def _shape(*, with_lambdas: bool) -> Shape:
         Table(
             Account,
             rows=5,
-            signed_up_at=Sequential(
-                dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc), dt.timedelta(days=1)
-            ),
+            signed_up_at=Sequential(dt.datetime(2026, 1, 1, tzinfo=dt.UTC), dt.timedelta(days=1)),
             plan=Constant("free"),
         ),
         Table(
@@ -103,7 +101,7 @@ def test_offset_moves_a_column_of_the_same_row() -> None:
                 Account,
                 rows=4,
                 signed_up_at=Sequential(
-                    dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc), dt.timedelta(days=1)
+                    dt.datetime(2026, 1, 1, tzinfo=dt.UTC), dt.timedelta(days=1)
                 ),
                 plan=Constant("free"),
             ),
@@ -111,9 +109,7 @@ def test_offset_moves_a_column_of_the_same_row() -> None:
                 Ticket,
                 rows=4,
                 account=FanOut(Zipf()),
-                opened_at=Sequential(
-                    dt.datetime(2026, 3, 1, tzinfo=dt.timezone.utc), dt.timedelta(hours=1)
-                ),
+                opened_at=Sequential(dt.datetime(2026, 3, 1, tzinfo=dt.UTC), dt.timedelta(hours=1)),
                 severity=Constant("low"),
                 quantity=Constant(1),
                 unit_price=Constant(2),

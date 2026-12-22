@@ -32,7 +32,7 @@ pytestmark = [
     ),
 ]
 
-_SIGNED_UP = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_SIGNED_UP = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 _WINDOW = datetime.timedelta(days=30)
 
 

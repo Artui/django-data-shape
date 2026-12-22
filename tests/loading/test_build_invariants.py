@@ -44,7 +44,7 @@ pytestmark = [
     ),
 ]
 
-_START = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_START = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 _MINUTE = datetime.timedelta(minutes=1)
 _LETTERS = "abcdefghijklmnopqrstuvwxyz"
 

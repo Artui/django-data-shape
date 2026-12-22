@@ -49,7 +49,7 @@ pytestmark = [
 ]
 
 
-_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc)
+_AWARE = datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC)
 _ORDERS = Order._meta.db_table
 
 
@@ -60,7 +60,7 @@ def _orders(rows: int = 5000) -> Table:
         status=Skew({"complete": 0.98, "pending": 0.015, "cancelled": 0.005}),
         total=Uniform(0, 500, places=2),
         created_at=Sequential(
-            datetime.datetime(2020, 1, 1, tzinfo=datetime.timezone.utc),
+            datetime.datetime(2020, 1, 1, tzinfo=datetime.UTC),
             datetime.timedelta(seconds=3),
         ),
     )
@@ -113,7 +113,7 @@ def test_the_sequence_is_moved_past_the_keys_it_assigned() -> None:
     created = Order.objects.create(
         status="complete",
         total="1.00",
-        created_at=datetime.datetime(2021, 1, 1, tzinfo=datetime.timezone.utc),
+        created_at=datetime.datetime(2021, 1, 1, tzinfo=datetime.UTC),
     )
 
     assert created.pk > 100
@@ -157,7 +157,7 @@ def test_a_naive_datetime_is_stored_where_save_would_have_put_it() -> None:
     loaded = Prepared.objects.exclude(pk=saved.pk).get()
 
     assert loaded.at == saved.at
-    assert loaded.at == datetime.datetime(2020, 1, 1, 18, 0, tzinfo=datetime.timezone.utc)
+    assert loaded.at == datetime.datetime(2020, 1, 1, 18, 0, tzinfo=datetime.UTC)
 
 
 def test_a_json_column_loads_at_all() -> None:
