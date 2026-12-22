@@ -32,8 +32,9 @@
 # for a finished upload, so the re-run would never make one.
 #
 # A merge can land between an upload and the re-run that tags it. `prepare` fails on
-# that merge, because its commit is not the one PyPI holds. A version that was never
-# uploaded is released by whichever merge gets its tests green.
+# that merge, because PyPI holds files its commit does not build. A version that was
+# never uploaded is released by whichever merge gets its tests green, and re-running
+# that merge's job finishes it: its rebuilt files match the ones PyPI holds.
 #
 # Required env:
 #   PACKAGE_NAME    The name on PyPI, for the logs and for asking PyPI about a version.
@@ -109,19 +110,21 @@ tag_exists() {
 }
 
 # Whether HEAD itself set the version, rather than a commit before it. HEAD^ is main before
-# the merge, since main takes squash merges only.
+# the merge, since main takes squash merges only. A version file HEAD^ does not have, or that
+# reads differently there, says nothing about the version, so it does not count as setting it.
 version_set_by_head() {
     local entry before
     entry="$(awk 'NF { print; exit }' <<<"$VERSION_FILES")"
     before="$(git show "HEAD^:${entry%%|*}" 2>/dev/null \
         | awk -F '"' "/${entry#*|}/ { print \$2; exit }" || true)"
-    [[ "$before" != "$1" ]]
+    [[ -n "$before" && "$before" != "$1" ]]
 }
 
-# Whether PyPI has the version. No clear answer ends the run: a guess could publish.
+# Whether PyPI has the version, saving its answer to the file given. No clear answer ends the
+# run: a guess could publish.
 on_index() {
     local status
-    status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 --retry 3 \
+    status="$(curl -sS -o "${2:-/dev/null}" -w '%{http_code}' --max-time 30 --retry 3 \
         "https://pypi.org/pypi/$PACKAGE_NAME/$1/json" || true)"
     case "$status" in
         200) return 0 ;;
@@ -129,6 +132,27 @@ on_index() {
     esac
     echo "could not tell whether $PACKAGE_NAME $1 is on PyPI (status '$status')" >&2
     exit 1
+}
+
+# Whether every file in PyPI's saved answer is one in dist/. A partial upload passes: the
+# re-run completes it.
+index_holds_our_build() {
+    python3 -I - "$1" <<'PY'
+import hashlib
+import json
+import pathlib
+import sys
+
+held = {
+    (file["filename"], file["digests"]["sha256"])
+    for file in json.loads(pathlib.Path(sys.argv[1]).read_text())["urls"]
+}
+ours = {
+    (path.name, hashlib.sha256(path.read_bytes()).hexdigest())
+    for path in pathlib.Path("dist").iterdir()
+}
+sys.exit(not (held and held <= ours))
+PY
 }
 
 # Whether HEAD is the commit the tag names: a re-run of its release job, never a later merge.
@@ -198,7 +222,7 @@ extract_changelog_section() {
 }
 
 do_prepare() {
-    local version docs=true
+    local version answer docs=true may_be_uploaded=false
     released=true
     version="$(extract_versions)"
     log "package=$PACKAGE_NAME version=$version"
@@ -224,10 +248,8 @@ do_prepare() {
             released=true
         fi
         log "v$version is tagged on this commit, finishing its release (upload: $released)"
-    elif ! version_set_by_head "$version" && on_index "$version"; then
-        echo "$PACKAGE_NAME $version is on PyPI without its tag, and this commit did not set" \
-            "that version: re-run the release job of the commit that did" >&2
-        exit 1
+    elif ! version_set_by_head "$version"; then
+        may_be_uploaded=true
     fi
     if newer_version_tagged "$version"; then
         log "a newer version is tagged, leaving its docs in place"
@@ -239,6 +261,16 @@ do_prepare() {
 
     log "building distributions"
     uv build
+
+    if [[ "$may_be_uploaded" == true ]]; then
+        answer="$(mktemp)"
+        if on_index "$version" "$answer" && ! index_holds_our_build "$answer"; then
+            echo "$PACKAGE_NAME $version is on PyPI, built from another commit: re-run the" \
+                "release job that uploaded it, or release a new version" >&2
+            exit 1
+        fi
+        rm -f "$answer"
+    fi
 
     # Metadata lives outside dist/ — pypa/gh-action-pypi-publish uploads
     # every file in its packages-dir, so dist/ must contain only wheels

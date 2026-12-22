@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 import subprocess
@@ -160,11 +162,14 @@ def test_a_suffixed_branch_still_checks_the_tree(repo: Path) -> None:
     _assert_fails_with(_check(repo, "release/1.1.0-version"), VERSION_MISMATCH)
 
 
+BUILT = {"pkg-1.1.0-py3-none-any.whl": "our wheel", "pkg-1.1.0.tar.gz": "our sdist"}
+
 UV_STUB = """#!/usr/bin/env bash
 echo "uv $*" >>"$CALLS"
 if [[ "$1" == build ]]; then
     mkdir -p dist
-    touch dist/pkg-1.1.0-py3-none-any.whl dist/pkg-1.1.0.tar.gz
+    printf 'our wheel' >dist/pkg-1.1.0-py3-none-any.whl
+    printf 'our sdist' >dist/pkg-1.1.0.tar.gz
 fi
 """
 
@@ -179,6 +184,10 @@ exit 0
 
 CURL_STUB = """#!/usr/bin/env bash
 echo "curl $*" >>"$CALLS"
+while (($#)); do
+    [[ "$1" == -o ]] && printf '%s' "$INDEX_BODY" >"$2"
+    shift
+done
 printf '%s' "$INDEX_STATUS"
 """
 
@@ -201,8 +210,22 @@ def origin(repo: Path, tmp_path: Path) -> Path:
     return bare
 
 
+def _index_body(held: dict[str, str]) -> str:
+    urls = [
+        {"filename": name, "digests": {"sha256": hashlib.sha256(text.encode()).hexdigest()}}
+        for name, text in held.items()
+    ]
+    return json.dumps({"info": {"version": "1.1.0"}, "urls": urls})
+
+
 def _run(
-    repo: Path, phase: str, *, draft: str = "", index: str = "404", fails_with: str = ""
+    repo: Path,
+    phase: str,
+    *,
+    draft: str = "",
+    index: str = "404",
+    held: dict[str, str] = BUILT,
+    fails_with: str = "",
 ) -> tuple[dict[str, str], list[str]]:
     """The step outputs and the stubbed calls; `draft` is empty when no release exists."""
     calls, outputs = repo.parent / "calls", repo.parent / "outputs"
@@ -218,6 +241,7 @@ def _run(
         "CALLS": str(calls),
         "RELEASE_IS_DRAFT": draft,
         "INDEX_STATUS": index,
+        "INDEX_BODY": _index_body(held),
     }
     env.pop("DRY_RUN", None)
     result = subprocess.run(
@@ -321,13 +345,58 @@ def _merge(repo: Path) -> None:
     _git(repo, "commit", "-q", "--allow-empty", "-m", "unreleased")
 
 
-def test_a_merge_does_not_take_over_an_uploaded_release(repo: Path, origin: Path) -> None:
+WHEEL, SDIST = BUILT
+REFUSED = "pkg 1.1.0 is on PyPI, built from another commit"
+
+
+@pytest.mark.parametrize(
+    "held",
+    [
+        {WHEEL: "their wheel", SDIST: "their sdist"},
+        {WHEEL: "our wheel", SDIST: "their sdist"},
+        {**BUILT, "pkg-1.1.0-cp312-cp312-linux.whl": "our wheel"},
+        {},
+    ],
+    ids=["none", "one", "a file we do not build", "no files"],
+)
+def test_a_merge_does_not_take_over_an_uploaded_release(
+    repo: Path, origin: Path, held: dict[str, str]
+) -> None:
     _merge(repo)
-    outputs, calls = _run(repo, "prepare", index="200", fails_with="re-run the release job")
+    outputs, calls = _run(repo, "prepare", index="200", held=held, fails_with=REFUSED)
     assert outputs == {}
-    (asked,) = calls
+    (asked,) = (call for call in calls if call.startswith("curl "))
     assert asked.endswith(" https://pypi.org/pypi/pkg/1.1.0/json")
     assert not (repo / ".release-metadata").exists()
+
+
+@pytest.mark.parametrize("held", [BUILT, {WHEEL: "our wheel"}], ids=["whole", "partial"])
+def test_the_merge_that_uploaded_a_version_it_did_not_set_is_rerun(
+    repo: Path, origin: Path, held: dict[str, str]
+) -> None:
+    _merge(repo)
+    outputs, _ = _run(repo, "prepare", index="200", held=held)
+    assert outputs == _outputs("true", "true", "true")
+    _, calls = _run(repo, "finalize")
+    assert len(_created(calls)) == 1
+
+
+def test_a_moved_version_file_is_not_a_new_version(repo: Path, origin: Path) -> None:
+    text = (repo / "pkg" / "version.py").read_text()
+    (repo / "pkg" / "version.py").write_text("# elsewhere\n")
+    _git(repo, "commit", "-q", "-a", "-m", "elsewhere")
+    (repo / "pkg" / "version.py").write_text(text)
+    _git(repo, "commit", "-q", "-a", "-m", "back")
+    _run(repo, "prepare", index="200", held={WHEEL: "their wheel"}, fails_with=REFUSED)
+
+
+def test_only_the_exact_tag_marks_a_version_as_released(repo: Path, origin: Path) -> None:
+    for ref in ("refs/heads/v1.1.0", "refs/tags/old/v1.1.0"):
+        _git(repo, "update-ref", ref, "HEAD")
+        _git(repo, "push", "-q", "origin", ref)
+    _merge(repo)
+    outputs, _ = _run(repo, "prepare")
+    assert outputs == _outputs("true", "true", "true")
 
 
 def test_a_merge_still_releases_a_version_that_was_never_uploaded(repo: Path, origin: Path) -> None:
@@ -350,7 +419,7 @@ def test_the_commit_that_bumped_the_version_is_never_refused(repo: Path, origin:
     for number in ("1.0.0", "1.1.0"):
         version.write_text(f'__version__ = "{number}"\n')
         _git(repo, "commit", "-q", "-a", "-m", number)
-    outputs, _ = _run(repo, "prepare", index="200")
+    outputs, _ = _run(repo, "prepare", index="200", held={WHEEL: "built differently"})
     assert outputs == _outputs("true", "true", "true")
 
 
