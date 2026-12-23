@@ -448,7 +448,7 @@ def test_each_workflow_step_waits_for_its_own_output() -> None:
     gates = {}
     for step in workflow.read_text().split("\n      - ")[1:]:
         name = step.splitlines()[0].removeprefix("name: ")
-        gates[name] = re.findall(r"^ {8}if: (.*)$", step, re.MULTILINE)
+        gates[name] = re.findall(r"^ {8}if: (.*(?:\n {9,}.*)*)", step, re.MULTILINE)
     docs = "steps.prepare.outputs.docs == 'true' && hashFiles('mkdocs.yml') != ''"
     assert {name: found for name, found in gates.items() if found} == {
         "Publish to PyPI": ["steps.prepare.outputs.released == 'true'"],
