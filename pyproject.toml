@@ -210,7 +210,7 @@ skip-magic-trailing-comma = false
 root = ["./django_data_shape"]
 
 [tool.bumpversion]
-current_version = "0.28.0"
+current_version = "0.29.0"
 allow_dirty = false
 commit = false
 tag = false
