@@ -9,7 +9,7 @@ class Disjoint(Protocol):
 
     The opt-in protocol behind one refusal, and the refusal is worth stating
     before the protocol is. Building into a table that already has rows is
-    normally refused, because this package assigns keys from 1 every time and a
+    normally refused, because this package assigns the same keys every time and a
     second build collides on the primary key -- an ``IntegrityError`` from
     inside ``COPY`` naming an index, which tells a reader nothing.
 

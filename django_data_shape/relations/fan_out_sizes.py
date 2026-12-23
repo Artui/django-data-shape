@@ -70,7 +70,10 @@ def fan_out_sizes(
     Costs one ``SELECT`` over the parent table. Everything else is arithmetic
     over the parent count, which is the asymmetry worth having -- fifty
     thousand parents against two million children is the shape this package is
-    built for, and it is the child table an aggregate would have to read.
+    built for, and it is the child table an aggregate would have to read. The sizes are
+    drawn again, so a distribution that queries the database raises
+    :class:`~django_data_shape.derivations.derivation_queried_database.DerivationQueriedDatabase`
+    here as it does in a build.
     """
     declared = {table.db_table: table for table in shape.tables}
 

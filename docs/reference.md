@@ -134,7 +134,7 @@
 
 ::: django_data_shape.backends.unsupported_backend.UnsupportedBackend
 
-::: django_data_shape.generation.derivation_queried_database.DerivationQueriedDatabase
+::: django_data_shape.derivations.derivation_queried_database.DerivationQueriedDatabase
 
 ::: django_data_shape.loading.shape_not_empty.ShapeNotEmpty
 

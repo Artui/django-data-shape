@@ -15,8 +15,8 @@ from django_data_shape.declaration.order_tables import order_tables
 from django_data_shape.declaration.projection import Projection
 from django_data_shape.declaration.shape import Shape
 from django_data_shape.declaration.table import Table
+from django_data_shape.derivations.refuse_queries import refuse_queries
 from django_data_shape.generation.generate_rows import generate_rows
-from django_data_shape.generation.refuse_queries import refuse_queries
 from django_data_shape.invariants.check_invariants import check_invariants
 from django_data_shape.keys.is_disjoint import is_disjoint
 from django_data_shape.loading.apply_statistics_targets import apply_statistics_targets
@@ -199,8 +199,9 @@ def _require_empty(connection: Any, table: Table | Projection) -> None:
         row = cursor.fetchone()
     if row[0]:
         raise ShapeNotEmpty(
-            f"{db_table} already holds rows, and this package assigns primary keys from 1, "
-            "so building over them would collide. If nothing in the test wrote them, the usual "
+            f"{db_table} already holds rows, and this package assigns the same primary "
+            "keys on every build, so building over them can collide. If nothing "
+            "in the test wrote them, the usual "
             "cause is a world that was already there: a session-scoped shape_fixture over this "
             "model holds its rows for the whole run, so a second build over it -- another "
             "shape_fixture, or build() called directly -- meets them; and a template started "
@@ -229,7 +230,14 @@ def _load(
         for row in generate_rows(table, seed, plans, pairings)
     )
 
-    guard = partial(refuse_queries, connection, table.model.__name__, table.computation_order())
+    derivations = ", ".join(table.computation_order()) or "none"
+    guard = partial(
+        refuse_queries,
+        connection,
+        f"Generating rows for {table.model.__name__}",
+        f"The derivations declared on this table are: {derivations}; a distribution or key "
+        "strategy of your own can reach the database too.",
+    )
 
     if connection.vendor == "postgresql":
         return _copy(connection, table.db_table, columns, rows, guard)

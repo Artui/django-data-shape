@@ -18,7 +18,12 @@ class DerivationQueriedDatabase(Exception):
     What makes the refusal worth stating as a rule rather than as advice is that
     it is decidable. The generation pass runs under a wrapper on the connection
     being built, so a query raises this rather than quietly costing a round trip
-    per row -- a fact rather than a convention.
+    per row -- a fact rather than a convention. So do the two draws that come
+    before it, one per parent for the sizes of a ``FanOut`` and one per partner
+    for the weights of a ``Paired``, and
+    :func:`~django_data_shape.relations.fan_out_sizes.fan_out_sizes`, which
+    draws the sizes again. The message names the table or the field, and what
+    was being drawn. This package's own read of the parents' keys is not refused.
 
     The check sees queries on **the connection being built**. Code that reaches
     a different alias, or another thread's connection, is outside what a wrapper

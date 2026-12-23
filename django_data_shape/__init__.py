@@ -19,6 +19,7 @@ from django_data_shape.derivations.after import After
 from django_data_shape.derivations.aligned import Aligned
 from django_data_shape.derivations.copied import Copied
 from django_data_shape.derivations.derivation import Derivation
+from django_data_shape.derivations.derivation_queried_database import DerivationQueriedDatabase
 from django_data_shape.derivations.derived import Derived
 from django_data_shape.derivations.given import Given
 from django_data_shape.derivations.offset import Offset
@@ -35,7 +36,6 @@ from django_data_shape.distributions.sequential import Sequential
 from django_data_shape.distributions.skew import Skew
 from django_data_shape.distributions.uniform import Uniform
 from django_data_shape.distributions.zipf import Zipf
-from django_data_shape.generation.derivation_queried_database import DerivationQueriedDatabase
 from django_data_shape.invariants.check_invariants import check_invariants
 from django_data_shape.invariants.invariant import Invariant
 from django_data_shape.invariants.invariant_violated import InvariantViolated

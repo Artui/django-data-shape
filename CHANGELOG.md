@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-23
+
+### Changed
+
+- **A query made while fan-out sizes or paired weights are drawn is refused.** A distribution
+  that queried the connection being built was refused as a column, but ran one query per
+  parent as the `sizes` of a `FanOut`, or per partner as the `weights` of a `Paired`. Both now
+  raise `DerivationQueriedDatabase`, naming the field and what was being drawn, and so does
+  `fan_out_sizes()`. If your distribution holds a queryset, pass it a list instead. The
+  parents' keys are still read from the database, whether or not this package built them.
+- `DerivationQueriedDatabase` is defined in `django_data_shape.derivations`, no longer in
+  `django_data_shape.generation`. `from django_data_shape import DerivationQueriedDatabase` is
+  unchanged.
+
+### Fixed
+
+- The refusal of a declared primary key no longer says that a foreign key needs no lookup, or
+  that keys are always `1..N`. It points to `keys=`.
+- The refusals of multi-table inheritance and of a table that already holds rows no longer say
+  that keys count from 1, which a UUID key and a `KeyFunction` do not.
+
 ## [0.28.0] — 2026-12-22
 
 ### Removed
@@ -2050,7 +2071,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   into `COPY FROM STDIN`, which psycopg 2 cannot do without materialising them
   first.
 
-[Unreleased]: https://github.com/Artui/django-data-shape/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/Artui/django-data-shape/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/Artui/django-data-shape/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/Artui/django-data-shape/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/Artui/django-data-shape/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/Artui/django-data-shape/compare/v0.25.1...v0.26.0

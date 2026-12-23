@@ -117,7 +117,8 @@ their own and a cycle among them is refused by name.
 
 **This package may call your code, and your code may not call the database.**
 Generation runs under a wrapper on the connection being built, so a query raises
-rather than quietly costing a round trip per row. A per-row creation hook is the
+rather than quietly costing a round trip per row. The sizes of a `FanOut` and the
+weights of a `Paired` are drawn under the same wrapper. A per-row creation hook is the
 thing this package replaces, and a hook whose body may query is a hook whose body
 will.
 
@@ -288,7 +289,7 @@ naming the field. In particular:
 - **A key type it can assign.** Integer keys count from one and UUID keys are
   derived from the seed; anything else is refused rather than guessed, and
   `keys=KeyFunction(...)` declares one.
-- **Empty tables.** Keys start at 1 on every build, so `build()` checks first and
+- **Empty tables.** Every build assigns the same keys, so `build()` checks first and
   raises rather than colliding partway through.
 - **A callable model default** such as `default=uuid4` must be declared as a
   distribution: `uuid4` varies per row and `dict` does not, and nothing on the

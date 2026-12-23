@@ -8,6 +8,7 @@ from typing import Any, cast
 from django.db.models import Model
 
 from django_data_shape.declaration.invalid_shape import InvalidShape
+from django_data_shape.derivations.refuse_queries import refuse_queries
 from django_data_shape.relations.fan_out import FanOut
 from django_data_shape.relations.fan_out_plan import FanOutPlan
 from django_data_shape.utils import draw, field_stream, named_keys
@@ -36,7 +37,7 @@ def resolve_fan_out(
             "this table."
         )
 
-    sizes = _sizes(fan_out, keys, rows, seed, table, field)
+    sizes = _sizes(fan_out, keys, rows, seed, table, field, connection)
     starts: list[int] = []
     running = 0
     for size in sizes:
@@ -143,7 +144,13 @@ def _read_parents(
 
 
 def _sizes(
-    fan_out: FanOut, keys: list[int], rows: int, seed: int, table: str, field: str
+    fan_out: FanOut,
+    keys: list[int],
+    rows: int,
+    seed: int,
+    table: str,
+    field: str,
+    connection: Any,
 ) -> list[int]:
     """How many children each parent gets, summing to exactly ``rows``."""
     if rows == 0:
@@ -152,12 +159,21 @@ def _sizes(
     weight_stream = field_stream(seed, table, f"{field}:weight")
     childless_stream = field_stream(seed, table, f"{field}:childless")
 
+    with refuse_queries(
+        connection,
+        f"Drawing the fan-out sizes of {table}.{field}",
+        f"The sizes come from the {type(fan_out.sizes).__name__} its FanOut declares.",
+        per="parent",
+    ):
+        drawn = [
+            0.0
+            if fan_out.childless and draw(childless_stream, index) < fan_out.childless
+            else fan_out.sizes.value(index, draw(weight_stream, index))
+            for index in range(len(keys))
+        ]
+
     weights: list[float] = []
-    for index in range(len(keys)):
-        if fan_out.childless and draw(childless_stream, index) < fan_out.childless:
-            weights.append(0.0)
-            continue
-        weight = fan_out.sizes.value(index, draw(weight_stream, index))
+    for weight in drawn:
         if isinstance(weight, bool) or not isinstance(weight, (numbers.Real, Decimal)):
             raise InvalidShape(
                 f"{table}.{field} needs numeric fan-out sizes, but "

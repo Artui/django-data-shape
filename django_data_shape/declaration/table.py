@@ -219,8 +219,9 @@ class Table:
         if declared_pk:
             raise InvalidShape(
                 f"{self.model.__name__}.{', '.join(declared_pk)} is the primary key, which this "
-                "package assigns itself as a dense 1..N range. That is what lets a foreign key "
-                "be satisfied without a lookup, so it is not available to declare."
+                "package assigns itself, each key a function of the row's index. That is what "
+                "makes two builds agree, so it is not available to declare as a field. Pass keys= "
+                "to choose the function."
             )
 
         mismatched = sorted(

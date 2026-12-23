@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -42,6 +42,9 @@ class _Connection:
                 "validate_autopk_value": staticmethod(lambda value: value),
             },
         )()
+
+    def execute_wrapper(self, wrapper: Any) -> AbstractContextManager[None]:
+        return nullcontext()
 
     @contextmanager
     def cursor(self) -> Any:
