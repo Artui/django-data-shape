@@ -94,8 +94,8 @@ print(result.rows)
 
 ## What it expects
 
-- **The tables must be empty.** Keys start at 1 on every build, so building over
-  existing rows would collide; `build()` checks first and raises `ShapeNotEmpty`
+- **The tables must be empty.** Every build assigns the same keys, so building over
+  existing rows can collide; `build()` checks first and raises `ShapeNotEmpty`
   before writing anything, rather than letting the database report a duplicate
   key.
 - **The whole build is one transaction.** A shape whose second table fails leaves

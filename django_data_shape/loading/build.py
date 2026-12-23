@@ -199,8 +199,9 @@ def _require_empty(connection: Any, table: Table | Projection) -> None:
         row = cursor.fetchone()
     if row[0]:
         raise ShapeNotEmpty(
-            f"{db_table} already holds rows, and this package assigns primary keys from 1, "
-            "so building over them would collide. If nothing in the test wrote them, the usual "
+            f"{db_table} already holds rows, and this package assigns the same primary "
+            "keys on every build, so building over them can collide. If nothing "
+            "in the test wrote them, the usual "
             "cause is a world that was already there: a session-scoped shape_fixture over this "
             "model holds its rows for the whole run, so a second build over it -- another "
             "shape_fixture, or build() called directly -- meets them; and a template started "

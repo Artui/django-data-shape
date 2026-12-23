@@ -191,8 +191,9 @@ def check_not_inherited(model: type[Model]) -> None:
     raise InvalidShape(
         f"{model.__name__} inherits from {parents} through multi-table inheritance, so one of "
         f"its rows is two rows: {db_table} holds {', '.join(sorted(here))}, and {split}. This "
-        "package fills one table per declaration and assigns that table's keys itself as a "
-        "dense 1..N range, so it can write either half and has nothing to pair them with -- and "
+        "package fills one table per declaration and assigns that table's keys itself, "
+        "each a function of the row's index, so it can write either half and "
+        "has nothing to pair them with -- and "
         "declaring the two separately does not work either, because the child's primary key is "
         "a foreign key to the parent and a fan-out is a partition rather than a bijection. The "
         "disagreement is in the declaration too: _meta.concrete_fields spans both tables while "

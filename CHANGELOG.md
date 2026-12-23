@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The refusal of a declared primary key no longer says that a foreign key needs no lookup, or
   that keys are always `1..N`. It points to `keys=`.
+- The refusals of multi-table inheritance and of a table that already holds rows no longer say
+  that keys count from 1, which a UUID key and a `KeyFunction` do not.
 
 ## [0.28.0] — 2026-12-22
 

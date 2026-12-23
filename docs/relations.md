@@ -42,8 +42,8 @@ number. `int`, `float`, `Decimal` and `Fraction` all work.
 
 ## The parents do not have to be ours
 
-`FanOut` reads the parent table's **real keys**. It does not assume the dense
-`1..N` range this package assigns when it builds a table itself.
+`FanOut` reads the parent table's **real keys**. It does not assume the
+keys this package assigns when it builds a table itself.
 
 That matters because the realistic project is a hybrid: fifty companies created
 through the ORM or `model_bakery`, where the row count is small and the ORM is
@@ -255,7 +255,8 @@ assert counts[whale] == orders  # and it is an ordinary mapping
 
 It costs one `SELECT` over the **parent** table. That is the asymmetry worth
 having: fifty thousand parents against two million children, and an aggregate
-would have to read the children.
+would have to read the children. The sizes are drawn again, so a distribution that
+queries the database [is refused here too](derivations.md#your-code-may-not-call-the-database).
 
 This is what the partition representation is for. A fan-out is not "pick a
 parent per child" but "parent `T` owns child rows `[start, end)`", and a

@@ -242,10 +242,10 @@ def test_a_uuid_keyed_table_may_be_built_beside_rows_the_caller_made() -> None:
 
 
 def test_an_integer_keyed_table_is_still_refused_and_says_why() -> None:
-    """The half the gate must not widen: keys from 1 do collide."""
+    """The half the gate must not widen: the same integer keys do collide."""
     Company.objects.create(name="already here")
 
-    with pytest.raises(ShapeNotEmpty, match="assigns primary keys from 1"):
+    with pytest.raises(ShapeNotEmpty, match="assigns the same primary keys on every build"):
         build_shape(Shape(Table(Company, rows=10, name=Constant("c")), seed=1))
 
 

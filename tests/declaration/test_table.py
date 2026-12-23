@@ -665,6 +665,7 @@ def test_multi_table_inheritance_is_refused_and_says_so() -> None:
     assert "Document" in message
     assert "testapp_deliverydocument holds document_ptr_id, tracking" in message
     assert "testapp_document holds id, title" in message
+    assert "assigns that table's keys itself, each a function of the row's index" in message
 
 
 def test_multi_table_inheritance_is_refused_before_anything_else_is_read() -> None:

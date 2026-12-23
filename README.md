@@ -289,7 +289,7 @@ naming the field. In particular:
 - **A key type it can assign.** Integer keys count from one and UUID keys are
   derived from the seed; anything else is refused rather than guessed, and
   `keys=KeyFunction(...)` declares one.
-- **Empty tables.** Keys start at 1 on every build, so `build()` checks first and
+- **Empty tables.** Every build assigns the same keys, so `build()` checks first and
   raises rather than colliding partway through.
 - **A callable model default** such as `default=uuid4` must be declared as a
   distribution: `uuid4` varies per row and `dict` does not, and nothing on the
