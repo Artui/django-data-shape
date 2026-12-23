@@ -1033,6 +1033,12 @@ derivations:</p>
 package replaces; a hook whose body may query is a hook whose body will, and then
 nothing is <code>COPY</code>-loaded and this is a slow fixtures library with extra
 vocabulary. Read what you need before the build and close over it.</p>
+<p>The rule covers every distribution, not only a derivation. The sizes of a <code>FanOut</code>
+and the weights of a <code>Paired</code> are drawn before the first row, and a query there
+raises the same exception, naming the field and what was being drawn.
+<code>fan_out_sizes()</code> draws the sizes again and refuses the same way. A distribution
+that holds a queryset queries when it is first read, so pass it a list. What still
+queries is this package's own read of the parents' keys, once for each relation.</p>
 <p>The check sees queries on the connection being built. Code that reaches a
 different alias, or another thread's connection, is outside what a wrapper on one
 connection can observe -- the rule still holds there, and only its enforcement

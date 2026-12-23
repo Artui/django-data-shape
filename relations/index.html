@@ -1108,8 +1108,8 @@ matter: <code>Zipf()</code> for a realistic heavy tail, <code>Uniform(1, 10)</co
 flatter, <code>Uniform(1, 10, places=0)</code> if you would rather say a count is a whole
 number. <code>int</code>, <code>float</code>, <code>Decimal</code> and <code>Fraction</code> all work.</p>
 <h2 id="the-parents-do-not-have-to-be-ours">The parents do not have to be ours<a class="headerlink" href="#the-parents-do-not-have-to-be-ours" title="Permanent link">&para;</a></h2>
-<p><code>FanOut</code> reads the parent table's <strong>real keys</strong>. It does not assume the dense
-<code>1..N</code> range this package assigns when it builds a table itself.</p>
+<p><code>FanOut</code> reads the parent table's <strong>real keys</strong>. It does not assume the
+keys this package assigns when it builds a table itself.</p>
 <p>That matters because the realistic project is a hybrid: fifty companies created
 through the ORM or <code>model_bakery</code>, where the row count is small and the ORM is
 the right tool, and two million orders from here. Their keys are whatever the
@@ -1310,7 +1310,8 @@ the measurement has started.</p>
 </span></code></pre></div>
 <p>It costs one <code>SELECT</code> over the <strong>parent</strong> table. That is the asymmetry worth
 having: fifty thousand parents against two million children, and an aggregate
-would have to read the children.</p>
+would have to read the children. The sizes are drawn again, so a distribution that
+queries the database <a href="../derivations/#your-code-may-not-call-the-database">is refused here too</a>.</p>
 <p>This is what the partition representation is for. A fan-out is not "pick a
 parent per child" but "parent <code>T</code> owns child rows <code>[start, end)</code>", and a
 partition can be inverted where a draw cannot.</p>

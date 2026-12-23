@@ -982,8 +982,8 @@ library rather than left to the caller to remember.</p>
 </ul>
 <h2 id="what-it-expects">What it expects<a class="headerlink" href="#what-it-expects" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>The tables must be empty.</strong> Keys start at 1 on every build, so building over
-  existing rows would collide; <code>build()</code> checks first and raises <code>ShapeNotEmpty</code>
+<li><strong>The tables must be empty.</strong> Every build assigns the same keys, so building over
+  existing rows can collide; <code>build()</code> checks first and raises <code>ShapeNotEmpty</code>
   before writing anything, rather than letting the database report a duplicate
   key.</li>
 <li><strong>The whole build is one transaction.</strong> A shape whose second table fails leaves
