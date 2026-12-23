@@ -100,8 +100,12 @@ def test_an_unknown_field_is_refused_and_the_real_ones_listed() -> None:
 
 
 def test_declaring_the_primary_key_is_refused() -> None:
-    with pytest.raises(InvalidShape, match="is the primary key"):
+    with pytest.raises(InvalidShape, match="is the primary key") as raised:
         Table(Company, rows=1, name=Constant("x"), id=Sequential(1, 1))
+
+    # A fan-out does look its parents up, so the reason is that a key follows from its row.
+    assert "a function of the row's index" in str(raised.value)
+    assert "Pass keys=" in str(raised.value)
 
 
 def test_a_relation_needs_a_fanout_not_a_value_distribution() -> None:

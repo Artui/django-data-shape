@@ -8,6 +8,7 @@ from typing import Any
 from django.db.models import Model
 
 from django_data_shape.declaration.invalid_shape import InvalidShape
+from django_data_shape.derivations.refuse_queries import refuse_queries
 from django_data_shape.relations.fan_out_plan import FanOutPlan
 from django_data_shape.relations.paired import Paired
 from django_data_shape.relations.paired_plan import PairedPlan
@@ -54,7 +55,7 @@ def resolve_paired(
             f"more {partner.__name__} rows, flatten {paired.relation}'s sizes, cap them with "
             f"max_children={len(keys)} on its FanOut, or ask for fewer rows here."
         )
-    weights = _weights(paired, keys, seed, table, field) if rows else [1.0] * len(keys)
+    weights = _weights(paired, keys, seed, table, field, connection) if rows else [1.0] * len(keys)
     return PairedPlan(
         keys=keys,
         sizes=sizes,
@@ -121,12 +122,21 @@ def _in_declared_order(
     return [present[key] for key in named if key in present]
 
 
-def _weights(paired: Paired, keys: list[int], seed: int, table: str, field: str) -> list[float]:
+def _weights(
+    paired: Paired, keys: list[int], seed: int, table: str, field: str, connection: Any
+) -> list[float]:
     """A weight per partner, scattered across the key range rather than ordered."""
     stream = field_stream(seed, table, f"{field}:weight")
+    with refuse_queries(
+        connection,
+        f"Drawing the pairing weights of {table}.{field}",
+        f"The weights come from the {type(paired.weights).__name__} its Paired declares.",
+        per="partner",
+    ):
+        drawn = [paired.weights.value(index, draw(stream, index)) for index in range(len(keys))]
+
     numeric: list[float] = []
-    for index in range(len(keys)):
-        weight = paired.weights.value(index, draw(stream, index))
+    for weight in drawn:
         if isinstance(weight, bool) or not isinstance(weight, (numbers.Real, Decimal)):
             raise InvalidShape(
                 f"{table}.{field} needs numeric pairing weights, but {paired.weights!r} produced "

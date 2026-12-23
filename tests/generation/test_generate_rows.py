@@ -36,7 +36,7 @@ def _order(rows: int) -> Table:
 def test_primary_keys_are_a_dense_range_from_one() -> None:
     keys = [row[0] for row in generate_rows(_order(5), seed=0)]
 
-    # Dense keys let a child's foreign key be satisfied without a lookup.
+    # A key is a function of the row's index, so two builds agree.
     assert keys == [1, 2, 3, 4, 5]
 
 

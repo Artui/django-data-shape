@@ -65,8 +65,7 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
 - **A fan-out reads its parents' keys**, once and before any row, because the parents may be rows
   this package did not build. Do not compute them instead.
 - **Generating a row runs no query**, because a query per row is the cost `COPY` avoids. While rows
-  are generated, code that queries the connection being built is refused. The sizes of a `FanOut`
-  and the weights of a `Paired` are drawn earlier and are not watched.
+  are generated, code that queries the connection being built is refused.
 - **Refuse, never approximate.** A declaration that cannot be satisfied raises `InvalidShape`, when
   it is declared if the declaration alone shows it, and the message names the field or constraint
   and the arithmetic.

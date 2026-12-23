@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import Any
 
 import pytest
@@ -28,6 +28,9 @@ class _Connection:
     def __init__(self, keys: list[int]) -> None:
         self._keys = keys
         self.ops = type("Ops", (), {"quote_name": staticmethod(lambda name: f'"{name}"')})()
+
+    def execute_wrapper(self, wrapper: Any) -> AbstractContextManager[None]:
+        return nullcontext()
 
     @contextmanager
     def cursor(self) -> Any:

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **A query made while fan-out sizes or paired weights are drawn is refused.** A distribution
+  that queried the connection being built was refused as a column, but ran one query per
+  parent as the `sizes` of a `FanOut`, or per partner as the `weights` of a `Paired`. Both now
+  raise `DerivationQueriedDatabase`, naming the field and what was being drawn, and so does
+  `fan_out_sizes()`. If your distribution holds a queryset, pass it a list instead. The
+  parents' keys are still read from the database, whether or not this package built them.
+- `DerivationQueriedDatabase` is defined in `django_data_shape.derivations`, no longer in
+  `django_data_shape.generation`. `from django_data_shape import DerivationQueriedDatabase` is
+  unchanged.
+
+### Fixed
+
+- The refusal of a declared primary key no longer says that a foreign key needs no lookup, or
+  that keys are always `1..N`. It points to `keys=`.
+
 ## [0.28.0] — 2026-12-22
 
 ### Removed
