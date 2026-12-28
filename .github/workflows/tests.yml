@@ -141,7 +141,7 @@ jobs:
       # uncovered and failed a job that was never meant to measure coverage.
       # One gate, on the Postgres job, is the design.
       - name: Test
-        run: uv run --no-sync pytest --cov-fail-under=0
+        run: uv run --no-sync pytest -n 4 --cov-fail-under=0
 
       # The step above installs every extra, and an extra can hold a shared
       # dependency *above* the floor being claimed -- masking the lie rather
@@ -300,7 +300,7 @@ jobs:
         run: uv pip install --reinstall-package django "django~=${{ matrix.django-version }}.0"
       - name: pytest against Postgres
         run: |
-          uv run --no-sync pytest \
+          uv run --no-sync pytest -n 4 \
             --cov-report=xml:coverage.xml \
             --cov-report=html:htmlcov
       - name: Upload coverage artifact

@@ -98,6 +98,7 @@ dev = [
     # and test jobs sync --all-groups without --all-extras, so without this ty
     # cannot resolve the loader's import and its tests cannot run at all.
     "psycopg[binary]>=3.2.0",
+    "pytest-xdist>=3.6.0",
 ]
 docs = [
     "mkdocs>=1.6.0",
