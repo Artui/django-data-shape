@@ -10,8 +10,10 @@ from django_data_shape.databases import template_database as template_database_m
 
 @pytest.fixture(autouse=True, scope="session")
 def templates_of_this_run_alone() -> Iterator[None]:
-    """Templates are server-wide, so salt every key: two ``PGDATABASE`` values share no template."""
-    salt = os.environ.get("PGDATABASE", "django_data_shape")
+    """Templates are server-wide, so salt every key: no two runs or xdist workers share one."""
+    salt = os.environ.get("PGDATABASE", "django_data_shape") + os.environ.get(
+        "PYTEST_XDIST_WORKER", ""
+    )
     real = template_database_module._context
 
     def salted() -> tuple[str, ...]:

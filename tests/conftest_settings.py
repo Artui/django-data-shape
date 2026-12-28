@@ -66,9 +66,12 @@ DATABASES["templated"] = {
 # developer's own database in a run whose tests touch none, which a fixture
 # replacing a test database has to leave alone. No test may name it in a
 # django_db mark, or pytest-django sets it up and the premise is gone.
+# A test creates this database itself, so pytest-django suffixes no worker onto
+# its name, and the name carries the xdist worker's here.
+_WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")
 DATABASES["unrequested"] = {
     **(
-        {**DATABASES["default"], "NAME": f"{DATABASES['default']['NAME']}_unrequested"}
+        {**DATABASES["default"], "NAME": f"{DATABASES['default']['NAME']}_unrequested{_WORKER}"}
         if _BACKEND != "sqlite"
         else {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}
     ),

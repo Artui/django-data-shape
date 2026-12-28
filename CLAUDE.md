@@ -89,8 +89,9 @@ Style, layering, comment length and the like are checks, in `pyproject.toml` and
   cover a refusal by passing a connection with another vendor or version, never by running the
   suite on the backend it refuses.
 - A test about a plan asserts the plan, never a duration.
-- Templates belong to the server, not to a database, so `tests/conftest.py` adds `PGDATABASE` to
-  every template's key. A test that nothing was left behind asks for that shape's databases
+- Templates belong to the server, not to a database, so `tests/conftest.py` adds `PGDATABASE` and
+  the xdist worker's id to every template's key, and a database a test creates under a fixed name
+  carries the id too: CI's Postgres and floor jobs run `-n 4`. A test that nothing was left behind asks for that shape's databases
   (`_left_by`); a list of the server's would include another run's.
 
 ## Releasing
